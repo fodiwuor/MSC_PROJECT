@@ -27,7 +27,7 @@ GITHUB_REPO   <- "MSC_PROJECT"
 GITHUB_BRANCH <- "main"
 GITHUB_FOLDER <- "data"
 DATA_FILE     <- "perfRshiny.csv"
-APP_RELEASE   <- "Expanded dashboard V2"
+APP_RELEASE   <- "Expanded dashboard V3.2"
 EXPECTED_SCHEMA <- "R2_6_shiny_V1"
 # Set only for local testing. Hosted deployments still use GitHub by default.
 LOCAL_CSV <- Sys.getenv("CITS_SHINY_LOCAL_CSV", unset="")
@@ -61,31 +61,29 @@ download_to_temp <- function(url) {
 }
 
 investigations <- c("Primary scenarios","Unequal autocorrelation",
- "Varying innovation correlation","Temporal coefficient reduction",
- "Covariate coefficient reduction","Both coefficients reduced",
- "Standard error sensitivity","Poisson versus negative binomial CITS")
+                    "Varying innovation correlation","Temporal coefficient reduction",
+                    "Covariate coefficient reduction","Both coefficients reduced")
 investigation_labels <- investigations
 investigation_labels[2] <- "Unequal autocorrelation (control ρZ = 0.4)"
 investigation_labels[4] <- "Reduction in temporal coefficients"
 investigation_labels[5] <- "Reduction in covariate coefficients"
 investigation_labels[6] <- "Joint reduction in both coefficients"
-investigation_labels[7] <- "Standard error sensitivity (SE1–SE6)"
 investigation_choices <- stats::setNames(investigations,investigation_labels)
 measures <- c("Point estimate","Bias","Coverage","Power","Type I error",
               "MSE","Standard error (SE)","Convergence")
 numeric_cols <- c("rho","n","true_val","rho_Z","alpha","time_multiplier",
- "X1_multiplier","reduction_pct","R_total","R_fit_converged","R_valid",
- "Policy_estimate","Bias","MCSE_Bias","MSE","MCSE_MSE","Empirical_SE",
- "MCSE_Empirical_SE","Model_based_SE","MCSE_Model_based_SE","SE_ratio","MCSE_SE_ratio",
- "Coverage_pct","MCSE_Coverage_pct","Power_pct","MCSE_Power_pct",
- "Type1_pct","MCSE_Type1_pct","Bias_MC95_lower","Bias_MC95_upper",
- "Absolute_bias","Absolute_bias_MC95_lower","Absolute_bias_MC95_upper",
- "Relative_bias_pct","MCSE_Relative_bias_pct","Relative_bias_MC95_lower",
- "Relative_bias_MC95_upper","Absolute_percentage_bias",
- "Absolute_percentage_bias_MC95_lower","Absolute_percentage_bias_MC95_upper",
- "Absolute_percentage_bias_MCSE_delta")
+                  "X1_multiplier","reduction_pct","R_total","R_fit_converged","R_valid",
+                  "Policy_estimate","Bias","MCSE_Bias","MSE","MCSE_MSE","Empirical_SE",
+                  "MCSE_Empirical_SE","Model_based_SE","MCSE_Model_based_SE","SE_ratio","MCSE_SE_ratio",
+                  "Coverage_pct","MCSE_Coverage_pct","Power_pct","MCSE_Power_pct",
+                  "Type1_pct","MCSE_Type1_pct","Bias_MC95_lower","Bias_MC95_upper",
+                  "Absolute_bias","Absolute_bias_MC95_lower","Absolute_bias_MC95_upper",
+                  "Relative_bias_pct","MCSE_Relative_bias_pct","Relative_bias_MC95_lower",
+                  "Relative_bias_MC95_upper","Absolute_percentage_bias",
+                  "Absolute_percentage_bias_MC95_lower","Absolute_percentage_bias_MC95_upper",
+                  "Absolute_percentage_bias_MCSE_delta")
 character_cols <- c("Schema_version","Investigation","Method","Method_code",
- "Control_design","EstimandScenario","SE_specification","Replication_scope")
+                    "Control_design","EstimandScenario","SE_specification","Replication_scope")
 # Keep numerical precision in the CSV; format only the presentation layer.
 fmt <- function(x, digits=4L) {
   out <- rep("",length(x))
@@ -108,41 +106,41 @@ interval <- function(x,lo,hi,digits=4L) {
 
 # 3) UI -- retain original dashboard structure and author details.
 ui <- dashboardPage(
- dashboardHeader(title="Results Dashboard"),
- dashboardSidebar(
-   sidebarMenu(menuItem("Results Table",tabName="tbl",icon=icon("table"))),
-   tags$div(style="padding:6px 15px;color:#fff;font-size:12px;", APP_RELEASE),
-   selectInput("investigation_sel","Simulation investigation",
-               choices=investigation_choices,selected=investigations[1]),
-   selectInput("table_sel","Select results table to view",choices=measures,
-               selected="Point estimate"),
-   uiOutput("filters_ui"),
-   tags$div(style="padding:10px; font-size:12px; line-height:1.35;",
-     tags$b("Authors:"),tags$br(),
-     "Fredrick Orwa",tags$sup("*"),", Charles Mutai, Ann Mwangi",tags$br(),
-     tags$b("Affiliation:"),tags$br(),
-     "Department of Mathematics, Physics, and Computing, Moi University, Kenya",tags$br(),
-     tags$b("Emails:"),tags$br(),
-     "orwafredrick95@gmail.com; charlimtai@gmail.com; annwsum@gmail.com",tags$br(),
-     tags$b("*Corresponding author"),tags$br(),
-     tags$b("GitHub:")," ",
-     tags$a(href="https://github.com/fodiwuor/MSC_PROJECT/tree/main/data",
-            "data folder",target="_blank"))
- ),
- dashboardBody(
-   tabItems(tabItem(tabName="tbl",
-     box(width=12,title=textOutput("tbl_title"),
-         tags$p(tags$strong(APP_RELEASE)),
-         uiOutput("data_status"),
-         tags$details(tags$summary("Available simulation investigations and row counts"),
-                      tableOutput("investigation_inventory")),
-         uiOutput("table_note"),textOutput("row_count"),
-         downloadButton("download_filtered","Download filtered results"),
-         downloadButton("download_all","Download complete results"),
-         tags$hr(),
-         DTOutput("tbl_out"))
-   ))
- )
+  dashboardHeader(title="Results Dashboard"),
+  dashboardSidebar(
+    sidebarMenu(menuItem("Results Table",tabName="tbl",icon=icon("table"))),
+    tags$div(style="padding:6px 15px;color:#fff;font-size:12px;", APP_RELEASE),
+    selectInput("investigation_sel","Simulation investigation",
+                choices=investigation_choices,selected=investigations[1]),
+    selectInput("table_sel","Select results table to view",choices=measures,
+                selected="Point estimate"),
+    uiOutput("filters_ui"),
+    tags$div(style="padding:10px; font-size:12px; line-height:1.35;",
+             tags$b("Authors:"),tags$br(),
+             "Fredrick Orwa",tags$sup("*"),", Charles Mutai, Ann Mwangi",tags$br(),
+             tags$b("Affiliation:"),tags$br(),
+             "Department of Mathematics, Physics, and Computing, Moi University, Kenya",tags$br(),
+             tags$b("Emails:"),tags$br(),
+             "orwafredrick95@gmail.com; charlimtai@gmail.com; annwsum@gmail.com",tags$br(),
+             tags$b("*Corresponding author"),tags$br(),
+             tags$b("GitHub:")," ",
+             tags$a(href="https://github.com/fodiwuor/MSC_PROJECT/tree/main/data",
+                    "data folder",target="_blank"))
+  ),
+  dashboardBody(
+    tabItems(tabItem(tabName="tbl",
+                     box(width=12,title=textOutput("tbl_title"),
+                         tags$p(tags$strong(APP_RELEASE)),
+                         uiOutput("data_status"),
+                         tags$details(tags$summary("Available simulation investigations and row counts"),
+                                      tableOutput("investigation_inventory")),
+                         uiOutput("table_note"),textOutput("row_count"),
+                         tags$hr(),
+                         DTOutput("tbl_out"),
+                         tags$div(style="margin-top:12px;",
+                                  downloadButton("download_filtered","Download table")))
+    ))
+  )
 )
 
 # 4) Server
@@ -162,78 +160,83 @@ server <- function(input,output,session) {
                                if(length(sha)==1L && !is.na(sha)) paste0(" (blob ",substr(sha,1,10),")") else "")
       }
       d <- readr::read_csv(tf,show_col_types=FALSE,name_repair="minimal",
-        col_types=readr::cols(.default=readr::col_character()),
-        na=c("","NA"))
+                           col_types=readr::cols(.default=readr::col_character()),
+                           na=c("","NA"))
       missing <- setdiff(c(character_cols,numeric_cols),names(d))
-      if(length(missing)) stop("The selected CSV uses an older schema. Generate the V48 perfRshiny.csv and use that file. Missing fields: ",
+      if(length(missing)) stop("The selected CSV uses an older schema. Generate the V49 perfRshiny.csv and use that file. Missing fields: ",
                                paste(missing,collapse=", "))
       if(!nrow(d) || !all(!is.na(d$Schema_version) & d$Schema_version==EXPECTED_SCHEMA))
-        stop("Unexpected export schema. Upload the matching V48 perfRshiny.csv.")
+        stop("Unexpected export schema. Upload the matching V49 perfRshiny.csv.")
       for(nm in numeric_cols) {
         parsed <- suppressWarnings(as.numeric(d[[nm]]))
         if(any(!is.na(d[[nm]]) & !is.finite(parsed)))
           stop("Non-numeric value in ",nm)
         d[[nm]] <- parsed
       }
-      if(!setequal(unique(d$Investigation),investigations))
-        stop("The CSV does not contain all eight expected investigations. Missing: ",
+      if(!all(investigations %in% d$Investigation))
+        stop("The CSV lacks required investigations: ",
              paste(setdiff(investigations,unique(d$Investigation)),collapse=", "))
+      # Keep the original archive intact; the app displays only six investigations.
+      d <- d[d$Investigation %in% investigations,,drop=FALSE]
+      if(!all(!is.na(d$SE_specification) & d$SE_specification=="SE2"))
+        stop("Displayed investigations must use reference SE2.")
+      primary <- d[d$Investigation=="Primary scenarios",,drop=FALSE]
+      if(!setequal(unique(primary$Method_code),c("Trd","CITS","CITS_Poisson")))
+        stop("Primary scenarios must include all three methods. Generate the V49 perfRshiny.csv.")
+      primary_keys <- function(code) {
+        q <- primary[primary$Method_code==code,c("rho","n","EstimandScenario"),drop=FALSE]
+        do.call(paste,c(unname(as.list(q)),sep="|"))
+      }
+      if(!setequal(primary_keys("Trd"),primary_keys("CITS")) ||
+         !setequal(primary_keys("CITS_Poisson"),primary_keys("CITS")))
+        stop("Primary methods do not cover identical scenario keys.")
+      if(!all(c("Null","Small","Moderate","Large") %in% primary$EstimandScenario))
+        stop("One or more primary effect sizes are missing.")
       fixed <- d[d$Investigation=="Unequal autocorrelation" &
                    d$Method_code=="CITS_0.4_constant",,drop=FALSE]
       if(!nrow(fixed) || !all(is.finite(fixed$rho_Z)&abs(fixed$rho_Z-0.4)<1e-10))
         stop("The unequal-autocorrelation investigation lacks the fixed-control results (ρZ=0.4).")
-      se <- d[d$Investigation=="Standard error sensitivity",,drop=FALSE]
-      if(!setequal(unique(se$SE_specification),paste0("SE",1:6)))
-        stop("The CSV does not contain all six SE specifications.")
-      pp <- d[d$Investigation=="Poisson versus negative binomial CITS",,drop=FALSE]
-      if(!setequal(unique(pp$Method_code),c("CITS","CITS_Poisson")))
-        stop("The CSV is missing one of the two Poisson benchmark methods.")
-      for(inv in c("Primary scenarios","Poisson versus negative binomial CITS")) {
-        ef <- d$EstimandScenario[d$Investigation==inv]
-        if(!all(c("Null","Small","Moderate","Large") %in% ef))
-          stop("One or more effect sizes missing in ",inv)
-      }
       # Distinguish fixed-control and matched-control CITS in the UI and
       # filtered downloads without changing the original numeric CSV fields.
       d$Method_display <- d$Method
       d$Method_display[d$Method_code=="CITS_0.4_constant"] <-
         "Negative binomial CITS (fixed ρZ = 0.4)"
       d$Method_display[d$Method_code=="CITS" &
-        d$Investigation=="Unequal autocorrelation"] <-
+                         d$Investigation=="Unequal autocorrelation"] <-
         "Negative binomial CITS (matched ρY = ρZ)"
       stopifnot(!anyDuplicated(d[c("Investigation","Method_code","rho","n",
                                    "EstimandScenario","SE_specification")]),
                 all(d$R_valid>=0 & d$R_valid<=d$R_fit_converged &
-                    d$R_fit_converged<=d$R_total))
+                      d$R_fit_converged<=d$R_total))
       list(data=d,error=NULL,source=source_label)
     },error=function(e) list(data=NULL,error=conditionMessage(e),source=NULL))
   })
   dat_all <- reactive({
     obj <- data_result()
-    validate(need(!is.null(obj$data),if(is.null(obj$error)) "Data unavailable." else obj$error))
+    shiny::req(!is.null(obj$data))  # Stop dependent outputs when loading fails; show the error in data_status.
     obj$data
   })
   output$data_status <- renderUI({
     obj <- data_result()
     if(is.null(obj$data)) return(tags$div(class="alert alert-danger",
-      tags$strong("Data validation failed. "),obj$error))
+                                          tags$strong("Data validation failed. "),obj$error))
     tags$div(class="alert alert-success",tags$strong("Data validation passed: "),
-      paste0(length(unique(obj$data$Investigation))," investigations; ",
-             format(nrow(obj$data),big.mark=",")," result rows. "),
-      tags$br(),obj$source)
+             paste0(length(unique(obj$data$Investigation))," investigations; ",
+                    format(nrow(obj$data),big.mark=",")," result rows. "),
+             tags$br(),obj$source)
   })
   output$investigation_inventory <- renderTable({
     d <- dat_all()
     data.frame(Investigation=investigation_labels,
-      Rows=as.integer(table(factor(d$Investigation,levels=investigations))),
-      check.names=FALSE)
+               Rows=as.integer(table(factor(d$Investigation,levels=investigations))),
+               check.names=FALSE)
   },striped=TRUE,spacing="s",rownames=FALSE)
   investigation_data <- reactive({
     req(input$investigation_sel)
     d <- dat_all()
     d[d$Investigation==input$investigation_sel,,drop=FALSE]
   })
-
+  
   # Named, investigation-specific controls. NA indicates not applicable
   # (e.g. the multivariable model does not use a control series).
   filter_options <- function(x) {
@@ -243,22 +246,19 @@ server <- function(input,output,session) {
   output$filters_ui <- renderUI({
     d <- investigation_data()
     rho_choices <- sort(unique(d$rho))
+    method_choices <- unique(d$Method_display)
     tagList(
       checkboxGroupInput("rho_sel","Outcome autocorrelation (ρY)",
                          choices=rho_choices,selected=rho_choices),
       selectInput("n_sel","Length of series (n)",choices=filter_options(d$n)),
-      selectInput("m_sel","Method",choices=filter_options(d$Method_display)),
+      checkboxGroupInput("m_sel","Method",choices=method_choices,selected=method_choices),
       selectInput("eff_sel","Effect size",
-        choices=c("All",intersect(c("Null","Small","Moderate","Large"),unique(d$EstimandScenario)))),
-      selectInput("control_sel","Control design",choices=filter_options(d$Control_design)),
-      selectInput("rhoz_sel","Control autocorrelation (ρZ)",choices=filter_options(d$rho_Z)),
+                  choices=c("All",intersect(c("Null","Small","Moderate","Large"),unique(d$EstimandScenario)))),
       if(input$investigation_sel=="Varying innovation correlation")
         selectInput("alpha_sel","Innovation correlation (α)",choices=filter_options(d$alpha)),
       if(input$investigation_sel %in% c("Temporal coefficient reduction",
-         "Covariate coefficient reduction","Both coefficients reduced"))
-        selectInput("reduction_sel","Coefficient reduction (%)",choices=filter_options(d$reduction_pct)),
-      if(input$investigation_sel=="Standard error sensitivity")
-        selectInput("se_sel","Standard error specification",choices=c("All",paste0("SE",1:6)),selected="All")
+                                        "Covariate coefficient reduction","Both coefficients reduced"))
+        selectInput("reduction_sel","Coefficient reduction (%)",choices=filter_options(d$reduction_pct))
     )
   })
   apply_choice <- function(d,field,choice) {
@@ -269,19 +269,15 @@ server <- function(input,output,session) {
   }
   dat_filt <- reactive({
     d <- investigation_data()
-    if(!is.null(input$rho_sel)) d <- d[d$rho %in% as.numeric(input$rho_sel),,drop=FALSE]
+    d <- d[d$rho %in% as.numeric(input$rho_sel),,drop=FALSE]
     d <- apply_choice(d,"n",input$n_sel)
-    d <- apply_choice(d,"Method_display",input$m_sel)
+    d <- d[d$Method_display %in% input$m_sel,,drop=FALSE]
     d <- apply_choice(d,"EstimandScenario",input$eff_sel)
-    d <- apply_choice(d,"Control_design",input$control_sel)
-    d <- apply_choice(d,"rho_Z",input$rhoz_sel)
     if(input$investigation_sel=="Varying innovation correlation")
       d <- apply_choice(d,"alpha",input$alpha_sel)
     if(input$investigation_sel %in% c("Temporal coefficient reduction",
-       "Covariate coefficient reduction","Both coefficients reduced"))
+                                      "Covariate coefficient reduction","Both coefficients reduced"))
       d <- apply_choice(d,"reduction_pct",input$reduction_sel)
-    if(input$investigation_sel=="Standard error sensitivity")
-      d <- apply_choice(d,"SE_specification",input$se_sel)
     d
   })
   view_rows <- reactive({
@@ -297,32 +293,26 @@ server <- function(input,output,session) {
             d$SE_specification),,drop=FALSE]
   })
   pick_table_cols <- function(d,which) {
-    v <- data.frame("Autocorrelation (ρY)"=d$rho,
-      "Length of series (n)"=d$n,"Estimand scenario"=d$EstimandScenario,
-      "Method"=d$Method_display,"Control design"=d$Control_design,
-      "Control autocorrelation (ρZ)"=d$rho_Z,check.names=FALSE)
-    if(any(!is.na(d$alpha))) v[["Innovation correlation (α)"]] <- d$alpha
+    v <- data.frame("Autocorrelation (ρY)"=d$rho,check.names=FALSE)
+    if(input$investigation_sel!="Unequal autocorrelation")
+      v[["Autocorrelation (ρZ)"]] <- d$rho_Z
+    v[["Length of series (n)"]] <- d$n
+    v[["Estimand scenario"]] <- d$EstimandScenario
+    v[["Method"]] <- d$Method_display
+    if(input$investigation_sel=="Varying innovation correlation")
+      v[["Innovation correlation (α)"]] <- d$alpha
     if(input$investigation_sel %in% c("Temporal coefficient reduction",
-       "Covariate coefficient reduction","Both coefficients reduced")) {
+                                      "Covariate coefficient reduction","Both coefficients reduced"))
       v[["Reduction (%)"]] <- d$reduction_pct
-      v[["Time coefficient multiplier"]] <- d$time_multiplier
-      v[["Covariate coefficient multiplier"]] <- d$X1_multiplier
-    }
-    v[["SE specification"]] <- d$SE_specification
-    v[["True intervention effect"]] <- fmt(d$true_val)
+    if(which %in% c("Point estimate","Bias"))
+      v[["True intervention effect"]] <- fmt(d$true_val)
     if(which=="Point estimate") {
       v[["Policy effect estimate (Empirical SE)"]] <- pair(d$Policy_estimate,d$Empirical_SE)
     } else if(which=="Bias") {
       v[["Signed bias (MCSE)"]] <- pair(d$Bias,d$MCSE_Bias)
-      v[["Signed bias [95% MC interval]"]] <- interval(d$Bias,d$Bias_MC95_lower,d$Bias_MC95_upper)
-      v[["Absolute bias"]] <- fmt(d$Absolute_bias)
       v[["Absolute bias [95% MC interval]"]] <- interval(d$Absolute_bias,
-         d$Absolute_bias_MC95_lower,d$Absolute_bias_MC95_upper)
-      v[["Relative bias % (MCSE)"]] <- pair(d$Relative_bias_pct,d$MCSE_Relative_bias_pct,2L)
-      v[["Relative bias % [95% MC interval]"]] <- interval(d$Relative_bias_pct,
-         d$Relative_bias_MC95_lower,d$Relative_bias_MC95_upper,2L)
-      v[["Absolute percentage bias [95% MC interval]"]] <- interval(d$Absolute_percentage_bias,
-         d$Absolute_percentage_bias_MC95_lower,d$Absolute_percentage_bias_MC95_upper,2L)
+                                                         d$Absolute_bias_MC95_lower,d$Absolute_bias_MC95_upper)
+      v[["Relative bias (%) (MCSE)"]] <- pair(d$Relative_bias_pct,d$MCSE_Relative_bias_pct,2L)
     } else if(which=="Coverage") {
       v[["Coverage 95% (MCSE), %"]] <- pair(d$Coverage_pct,d$MCSE_Coverage_pct,2L)
     } else if(which=="Power") {
@@ -336,15 +326,10 @@ server <- function(input,output,session) {
       v[["Model-based SE (MCSE)"]] <- pair(d$Model_based_SE,d$MCSE_Model_based_SE)
       v[["Model-based / empirical SE (MCSE)"]] <- pair(d$SE_ratio,d$MCSE_SE_ratio)
     }
-    v[["Total replications"]] <- d$R_total
-    v[["Converged fits"]] <- d$R_fit_converged
-    v[["Valid replications"]] <- d$R_valid
     if(which=="Convergence") {
+      v[["Total replications"]] <- d$R_total
       v[["Fit convergence (%)"]] <- fmt(100*d$R_fit_converged/d$R_total,2L)
-      v[["Valid replications (%)"]] <- fmt(100*d$R_valid/d$R_total,2L)
     }
-    if(input$investigation_sel=="Poisson versus negative binomial CITS")
-      v[["Replication scope"]] <- d$Replication_scope
     v
   }
   output$tbl_title <- renderText({
@@ -353,37 +338,69 @@ server <- function(input,output,session) {
   })
   output$table_note <- renderUI({
     req(input$table_sel,input$investigation_sel)
-    notes <- c("Parentheses contain Monte Carlo standard errors (MCSE), except the point estimate table, where they contain empirical SE.")
-    if(input$table_sel=="Bias") notes <- c(notes,
-      "Intervals are pointwise approximate 95% Monte Carlo intervals for signed bias, transformed for absolute and percentage bias. Percentage bias is undefined under the null (blank).")
-    if(input$table_sel %in% c("Coverage","Power","Type I error")) notes <- c(notes,
-      "MCSE is in percentage points. Power refers to non-null effects; Type I error to the null. A zero plug-in MCSE at an observed rate of 0% or 100% does not imply certainty.")
-    if(input$table_sel=="Standard error (SE)") notes <- c(notes,
-      "Model-based SE is the root mean squared reported SE; the SE ratio is model-based divided by empirical SE.")
-    if(input$investigation_sel=="Standard error sensitivity") notes <- c(notes,
-      "SE1–SE6 use the replications valid for each specification. Point estimates, bias and MSE are available for SE2 only in this export.")
-    if(input$investigation_sel=="Poisson versus negative binomial CITS") notes <- c(notes,
-      "Both models use the same shared valid replications and reference SE2.")
-    if(input$investigation_sel %in% investigations[2:6]) notes <- c(notes,
-      "The primary-method comparator is included at the available scenario keys. Null results are not generated for control-quality departures. Fields not applicable to multivariable NB are blank.")
-    notes <- c(notes,"CSV downloads retain unrounded numeric estimates and uncertainty. The filtered download follows sidebar filters and the chosen measure/effect eligibility, not the table's search box.")
-    tags$div(style="font-size:12px;color:#555;",lapply(notes,tags$p))
+    inv <- input$investigation_sel
+    d <- investigation_data()
+    notes <- c("Standard error specification: SE2.")
+    al <- sort(unique(d$alpha[is.finite(d$alpha)]))
+    if(inv!="Varying innovation correlation" && length(al)==1L)
+      notes <- c(notes,paste0("Fixed innovation correlation: α = ",al,"."))
+    if(inv=="Unequal autocorrelation") {
+      notes <- c(notes,"Fixed-control CITS: ρZ = 0.4; matched CITS comparator: ρZ = ρY.")
+    } else {
+      notes <- c(notes,"CITS: ρZ = ρY.")
+    }
+    if(inv=="Primary scenarios" && input$table_sel!="Convergence")
+      notes <- c(notes,"Estimates use each method's valid replications.")
+    if(inv %in% investigations[4:6])
+      notes <- c(notes,"0% reduction = reference CITS.")
+    if(input$table_sel=="Point estimate")
+      notes <- c(notes,"Parentheses: empirical SE.")
+    if(input$table_sel %in% c("Bias","Coverage","Power","Type I error","MSE","Standard error (SE)"))
+      notes <- c(notes,"Parentheses: Monte Carlo standard errors (MCSE).")
+    if(input$table_sel=="Bias")
+      notes <- c(notes,"Absolute bias = |signed bias|; 95% MC intervals are transformed signed-bias intervals. Relative bias (%) = 100 × bias / true effect; undefined under the null (blank).")
+    if(input$table_sel %in% c("Coverage","Power","Type I error"))
+      notes <- c(notes,"MCSE is in percentage points; zero MCSE at 0% or 100% does not imply certainty.")
+    if(input$table_sel=="Power")
+      notes <- c(notes,"Non-null effects only.")
+    if(input$table_sel=="Type I error")
+      notes <- c(notes,"Null effects only.")
+    if(input$table_sel=="Standard error (SE)")
+      notes <- c(notes,"Model-based SE is the root mean squared reported SE; SE ratio = model-based / empirical SE.")
+    if(input$table_sel=="Convergence")
+      notes <- c(notes,"Fit convergence (%) = 100 × converged fits / total replications.")
+    if(inv %in% investigations[2:6])
+      notes <- c(notes,"Blank scenario fields are not applicable; null effects appear only where simulated.")
+    tags$div(style="font-size:12px;color:#555;",
+             lapply(notes,function(note) tags$p(style="margin:0 0 4px;",note)))
   })
   output$row_count <- renderText(paste(nrow(view_rows()),"matching result rows"))
   output$tbl_out <- renderDT({
     d <- view_rows()
     if(!nrow(d))
       return(DT::datatable(data.frame(Message="No available results match these filters."),
-                          rownames=FALSE,options=list(dom="t")))
+                           rownames=FALSE,options=list(dom="t")))
     DT::datatable(pick_table_cols(d,input$table_sel),rownames=FALSE,
                   escape=TRUE,options=list(pageLength=25,scrollX=TRUE,autoWidth=TRUE))
   })
   output$download_filtered <- downloadHandler(
-    filename=function() paste0("perfRshiny_filtered_",Sys.Date(),".csv"),
-    content=function(file) write.csv(view_rows(),file,row.names=FALSE,na="",fileEncoding="UTF-8"))
-  output$download_all <- downloadHandler(
-    filename=function() paste0("perfRshiny_complete_",Sys.Date(),".csv"),
-    content=function(file) write.csv(dat_all(),file,row.names=FALSE,na="",fileEncoding="UTF-8"))
+    filename=function() {
+      inv <- gsub("[^A-Za-z0-9]+","_",input$investigation_sel)
+      measure <- gsub("[^A-Za-z0-9]+","_",input$table_sel)
+      paste0("perfRshiny_",inv,"_",measure,"_",Sys.Date(),".csv")
+    },
+    content=function(file) {
+      d <- view_rows()
+      # Sidebar filters are applied in view_rows(); also honour the
+      # table search, retaining matching rows across all pages.
+      search <- input$tbl_out_search
+      if(nrow(d)>0L && length(search)>0L && any(nzchar(search))) {
+        idx <- as.integer(input$tbl_out_rows_all)
+        idx <- idx[!is.na(idx) & idx>=1L & idx<=nrow(d)]
+        d <- d[idx,,drop=FALSE]
+      }
+      write.csv(d,file,row.names=FALSE,na="",fileEncoding="UTF-8")
+    })
 }
 message(APP_RELEASE," | Expected data schema: ",EXPECTED_SCHEMA,
         " | Data source: ",if(nzchar(LOCAL_CSV)) "local validation CSV" else "GitHub")
