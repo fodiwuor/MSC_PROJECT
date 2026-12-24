@@ -27,7 +27,7 @@ GITHUB_REPO   <- "MSC_PROJECT"
 GITHUB_BRANCH <- "main"
 GITHUB_FOLDER <- "data"
 DATA_FILE     <- "perfRshiny.csv"
-APP_RELEASE   <- "Expanded dashboard V3.2"
+APP_RELEASE   <- "Expanded dashboard V3.3"
 EXPECTED_SCHEMA <- "R2_6_shiny_V1"
 # Set only for local testing. Hosted deployments still use GitHub by default.
 LOCAL_CSV <- Sys.getenv("CITS_SHINY_LOCAL_CSV", unset="")
@@ -62,15 +62,24 @@ download_to_temp <- function(url) {
 
 investigations <- c("Primary scenarios","Unequal autocorrelation",
                     "Varying innovation correlation","Temporal coefficient reduction",
-                    "Covariate coefficient reduction","Both coefficients reduced")
+                    "Covariate coefficient reduction","Both coefficients reduced",
+                    "Standard error sensitivity")
 investigation_labels <- investigations
 investigation_labels[2] <- "Unequal autocorrelation (control ρZ = 0.4)"
 investigation_labels[4] <- "Reduction in temporal coefficients"
 investigation_labels[5] <- "Reduction in covariate coefficients"
 investigation_labels[6] <- "Joint reduction in both coefficients"
+investigation_labels[7] <- "Standard error specification (SE1–SE6)"
 investigation_choices <- stats::setNames(investigations,investigation_labels)
 measures <- c("Point estimate","Bias","Coverage","Power","Type I error",
               "MSE","Standard error (SE)","Convergence")
+se_investigation <- "Standard error sensitivity"
+se_ids <- paste0("SE",1:6)
+se_choices <- stats::setNames(c("All",se_ids),
+                              c("All","SE1 — Conventional","SE2 — Reference NW",
+                                "SE3 — Prewhitening only","SE4 — Prewhitening + adjustment",
+                                "SE5 — Longer NW lag","SE6 — NW without either adjustment"))
+se_measures <- c("Coverage","Power","Type I error","Standard error (SE)")
 numeric_cols <- c("rho","n","true_val","rho_Z","alpha","time_multiplier",
                   "X1_multiplier","reduction_pct","R_total","R_fit_converged","R_valid",
                   "Policy_estimate","Bias","MCSE_Bias","MSE","MCSE_MSE","Empirical_SE",
@@ -176,10 +185,29 @@ server <- function(input,output,session) {
       if(!all(investigations %in% d$Investigation))
         stop("The CSV lacks required investigations: ",
              paste(setdiff(investigations,unique(d$Investigation)),collapse=", "))
-      # Keep the original archive intact; the app displays only six investigations.
+      # Keep the original archive intact; display the seven investigations.
       d <- d[d$Investigation %in% investigations,,drop=FALSE]
-      if(!all(!is.na(d$SE_specification) & d$SE_specification=="SE2"))
-        stop("Displayed investigations must use reference SE2.")
+      old <- d$Investigation!=se_investigation
+      if(!all(!is.na(d$SE_specification[old]) & d$SE_specification[old]=="SE2"))
+        stop("The six original investigations must use reference SE2.")
+      se <- d[!old,,drop=FALSE]
+      se_grid <- expand.grid(rho=c(0,.2,.4,.6,.8),
+                             n=c(12,14,16,18,20,24,28,32,36,40,44,48,52,56,60,80,100,150),
+                             EstimandScenario=c("Null","Small","Moderate","Large"),
+                             Method_code=c("Trd","CITS","CITS_0.4_constant"),
+                             SE_specification=se_ids,stringsAsFactors=FALSE)
+      se_keys <- names(se_grid)
+      encode <- function(x) do.call(paste,c(unname(as.list(x[se_keys])),sep="|"))
+      stopifnot(nrow(se)==6480L,!anyDuplicated(se[se_keys]),
+                setequal(encode(se),encode(se_grid)),
+                all(se$Replication_scope=="Available valid replications"),
+                all(is.na(se$Power_pct[se$true_val==0])),
+                all(is.na(se$Type1_pct[se$true_val!=0])),
+                all(is.finite(se$Coverage_pct[se$R_valid>0])),
+                all(is.finite(se$Power_pct[se$R_valid>0 & se$true_val!=0])),
+                all(is.finite(se$Type1_pct[se$R_valid>0 & se$true_val==0])),
+                all(se$rho_Z[se$Method_code=="CITS_0.4_constant"]==.4),
+                all(se$rho_Z[se$Method_code=="CITS"]==se$rho[se$Method_code=="CITS"]))
       primary <- d[d$Investigation=="Primary scenarios",,drop=FALSE]
       if(!setequal(unique(primary$Method_code),c("Trd","CITS","CITS_Poisson")))
         stop("Primary scenarios must include all three methods. Generate the V49 perfRshiny.csv.")
@@ -202,7 +230,7 @@ server <- function(input,output,session) {
       d$Method_display[d$Method_code=="CITS_0.4_constant"] <-
         "Negative binomial CITS (fixed ρZ = 0.4)"
       d$Method_display[d$Method_code=="CITS" &
-                         d$Investigation=="Unequal autocorrelation"] <-
+                         d$Investigation %in% c("Unequal autocorrelation",se_investigation)] <-
         "Negative binomial CITS (matched ρY = ρZ)"
       stopifnot(!anyDuplicated(d[c("Investigation","Method_code","rho","n",
                                    "EstimandScenario","SE_specification")]),
@@ -237,6 +265,14 @@ server <- function(input,output,session) {
     d[d$Investigation==input$investigation_sel,,drop=FALSE]
   })
   
+  # Only the new investigation uses a restricted result-table menu.
+  observeEvent(input$investigation_sel,{
+    choices <- if(input$investigation_sel==se_investigation) se_measures else measures
+    current <- isolate(input$table_sel)
+    selected <- if(length(current)==1L && current %in% choices) current else choices[1L]
+    updateSelectInput(session,"table_sel",choices=choices,selected=selected)
+  })
+
   # Named, investigation-specific controls. NA indicates not applicable
   # (e.g. the multivariable model does not use a control series).
   filter_options <- function(x) {
@@ -258,7 +294,9 @@ server <- function(input,output,session) {
         selectInput("alpha_sel","Innovation correlation (α)",choices=filter_options(d$alpha)),
       if(input$investigation_sel %in% c("Temporal coefficient reduction",
                                         "Covariate coefficient reduction","Both coefficients reduced"))
-        selectInput("reduction_sel","Coefficient reduction (%)",choices=filter_options(d$reduction_pct))
+        selectInput("reduction_sel","Coefficient reduction (%)",choices=filter_options(d$reduction_pct)),
+      if(input$investigation_sel==se_investigation)
+        selectInput("se_sel","Standard error specification",choices=se_choices,selected="All")
     )
   })
   apply_choice <- function(d,field,choice) {
@@ -278,10 +316,13 @@ server <- function(input,output,session) {
     if(input$investigation_sel %in% c("Temporal coefficient reduction",
                                       "Covariate coefficient reduction","Both coefficients reduced"))
       d <- apply_choice(d,"reduction_pct",input$reduction_sel)
+    if(input$investigation_sel==se_investigation)
+      d <- apply_choice(d,"SE_specification",input$se_sel)
     d
   })
   view_rows <- reactive({
     d <- dat_filt()
+    if(input$investigation_sel==se_investigation) req(input$table_sel %in% se_measures)
     # Power and Type I error are disjoint. Do not display invented null
     # results for sensitivity scenarios for which no null data were fitted.
     if(input$table_sel=="Power") d <- d[d$true_val!=0,,drop=FALSE]
@@ -299,6 +340,8 @@ server <- function(input,output,session) {
     v[["Length of series (n)"]] <- d$n
     v[["Estimand scenario"]] <- d$EstimandScenario
     v[["Method"]] <- d$Method_display
+    if(input$investigation_sel==se_investigation)
+      v[["SE specification"]] <- d$SE_specification
     if(input$investigation_sel=="Varying innovation correlation")
       v[["Innovation correlation (α)"]] <- d$alpha
     if(input$investigation_sel %in% c("Temporal coefficient reduction",
@@ -340,11 +383,12 @@ server <- function(input,output,session) {
     req(input$table_sel,input$investigation_sel)
     inv <- input$investigation_sel
     d <- investigation_data()
-    notes <- c("Standard error specification: SE2.")
+    notes <- if(inv==se_investigation) c("Available valid replications for each SE specification.") else
+      c("Standard error specification: SE2.")
     al <- sort(unique(d$alpha[is.finite(d$alpha)]))
     if(inv!="Varying innovation correlation" && length(al)==1L)
       notes <- c(notes,paste0("Fixed innovation correlation: α = ",al,"."))
-    if(inv=="Unequal autocorrelation") {
+    if(inv %in% c("Unequal autocorrelation",se_investigation)) {
       notes <- c(notes,"Fixed-control CITS: ρZ = 0.4; matched CITS comparator: ρZ = ρY.")
     } else {
       notes <- c(notes,"CITS: ρZ = ρY.")
